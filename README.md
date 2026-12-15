@@ -1,29 +1,23 @@
 # MotorLab — editor geométrico 2D
 
-Aplicativo Python/PyQt6 com três abas. A aba Grão agora contém um editor genérico
-2D de círculos e polígonos. Não há progressão de queima, modelos físicos,
-exportação para openMotor, operações booleanas ou simulador integrado.
-A aba openMotor permanece reservada; Resultados mostra referências a arquivos.
+A versão no Git reúne o editor 2D **Grão**, a aba reservada **openMotor**
+e **Resultados**, que lista referências a arquivos. O MotorLab não executa
+simulações nem exporta geometria. O [diagnóstico da Etapa 0](docs/STATUS.md)
+distingue essa versão da integração experimental encontrada na pasta local.
 
-## Atualizar no Windows / VS Code
+## Executar no Windows com PowerShell
 
-1. Feche o aplicativo. Guarde uma cópia da sua pasta de código atual.
-2. Extraia Software.zip. Copie o conteúdo da pasta Software extraída para sua
-   pasta Software existente, substituindo os arquivos correspondentes.
-3. Mantenha a sua pasta .venv. Ela não é incluída no pacote.
-4. Abra Software no VS Code. app.py e a pasta motorLab devem estar lado a lado.
-   O nome motorLab foi preservado exatamente como no código enviado.
-5. Ctrl+Shift+P > Python: Select Interpreter > escolha .venv/Scripts/python.exe.
-6. No terminal PowerShell, dentro de Software:
+Na raiz do repositório, crie o ambiente somente se ainda não existir.
 
 ```powershell
+if (!(Test-Path .\.venv\Scripts\python.exe)) { py -3.13 -m venv .venv }
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe app.py
 ```
 
-Nenhuma dependência adicional foi introduzida. Se ainda não houver ambiente:
-`py -3.13 -m venv .venv`. Para F5, use as extensões Microsoft Python e Python
-Debugger. A configuração .vscode existente foi mantida.
+No VS Code, selecione o interpretador da .venv. A configuração de F5 usa
+app.py. O requisito declarado é PyQt6>=6.8,<7. Ele cobre a versão do Git.
+A cópia experimental exige arquivos externos e dependências adicionais.
 
 ## Começar a desenhar
 
@@ -62,6 +56,9 @@ locais da interface e não fazem parte do projeto salvo.
 
 - O painel Projeto mantém nome, descrição e arquivos associados.
 - Ctrl+S salva, Ctrl+O abre, Ctrl+N cria um projeto vazio.
+- **Salve antes de reabrir o mesmo arquivo.** Se escolher Salvar durante
+  a reabertura, a janela pode exibir a versão anterior como se estivesse
+  atualizada. Nesse caso, reabra o arquivo antes de editar ou salvar novamente.
 - O asterisco indica alterações confirmadas ainda não salvas. Novo, Abrir e
   Fechar oferecem Salvar, Descartar e Cancelar quando há essas alterações.
 - Arquivos associados guardam apenas caminhos absolutos. Não são copiados,
@@ -97,8 +94,6 @@ locais da interface e não fazem parte do projeto salvo.
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Sete testes automatizados cobrem criação por mouse/teclado, edição de dimensões,
-movimentação, exclusão, persistência, migração v1, cancelamento, JSON inválido e
-preservação do arquivo quando os dados são inválidos. Também foi feita inspeção
-visual da janela. Verificação realizada com Python 3.12/PyQt6 em Linux, em modo
-sem tela; confirmar aparência e diálogos nativos no Windows/Python 3.13.
+Os sete testes exercitam o editor, a persistência, a migração v1, o
+cancelamento e a rejeição de dados inválidos. A suíte usa Qt offscreen por
+padrão. Veja os resultados e limites da validação no [STATUS](docs/STATUS.md).

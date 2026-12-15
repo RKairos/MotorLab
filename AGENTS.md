@@ -7,18 +7,13 @@
 - Ambiente virtual: .venv.
 
 ## Forma de trabalho
-- O usuário quer entender e aplicar as alterações manualmente.
-- Não entregar ZIPs nem editar arquivos automaticamente, salvo pedido explícito.
-- Trabalhar em incrementos pequenos, com um objetivo por etapa.
-- Antes do código, explicar o problema e a solução proposta.
-- Identificar cada arquivo como NOVO ou ALTERAR.
-- Para alterações, indicar a classe/função e o trecho a localizar.
-- Mostrar o código exato a adicionar ou substituir.
-- Evitar referências apenas a números de linha, pois eles mudam.
-- Explicar como os novos trechos se conectam ao código existente.
-- Terminar com comandos de execução e critérios de verificação.
-- Distinguir testes executados pelo assistente dos testes pendentes no Windows.
-- Não avançar para outra funcionalidade antes do retorno sobre a etapa atual.
+- O Codex pode implementar alterações diretamente, executar testes e documentar resultados dentro do escopo solicitado.
+- Trabalhar com um objetivo por etapa. Explicar o problema e a solução antes de editar.
+- Conferir branch, status e diferenças. Preservar alterações locais e separar o trabalho do usuário do commit da etapa.
+- Executar testes pertinentes com dados temporários isolados. Verificar a inicialização quando a interface mudar.
+- Relatar arquivos alterados, comandos, ambiente, resultados, falhas e verificações pendentes. Nunca declarar aprovação sem execução.
+- Se solicitada aplicação manual, indicar arquivo, classe ou função, trecho a localizar e substituição exata. Não entregar ZIP sem pedido.
+- Aguardar retorno antes de iniciar outra funcionalidade.
 
 ## Organização
 - Usar o código atual fornecido pelo usuário como referência.
