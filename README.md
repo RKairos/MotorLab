@@ -1,7 +1,7 @@
 # MotorLab — editor geométrico 2D
 
-O MotorLab reúne o editor **Grão**, a janela independente **openMotor**
-e as referências de arquivos em **Resultados**. Os dois documentos são
+O MotorLab 0.2.1 reúne o editor **Grão**, a aba **Motor** com o documento
+independente e as referências de arquivos em **Foguete**. Os dois documentos são
 salvos separadamente. Não há transferência automática de formas ou resultados.
 
 ## Usar a versão instalada
@@ -9,6 +9,11 @@ salvos separadamente. Não há transferência automática de formas ou resultado
 Abra **MotorLab** na Área de Trabalho ou execute
 `%LOCALAPPDATA%\Programs\MotorLab\MotorLab.exe`. Mantenha a pasta
 `_internal` junto do executável. O pacote Windows x64 inclui Python e Qt.
+
+Confira a versão no canto inferior direito. Em **Grão**, os campos rolam
+separadamente da lista e das ações. Ao aplicar uma posição fora da vista,
+o editor volta a mostrar a forma. Em **Motor**, os campos e o gráfico têm
+rolagem própria em telas menores. **Foguete** mantém as referências do projeto.
 
 Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S e Ctrl+Q pertencem à janela principal.
 Use os menus da segunda aba para o documento externo. Ao fechar, cada
@@ -26,7 +31,7 @@ if (!(Test-Path .\.venv\Scripts\python.exe)) { py -3.13 -m venv .venv }
 
 No VS Code, selecione o interpretador da .venv. A configuração de F5 usa
 app.py. Com apenas PyQt6 e sem a pasta externa, o editor funciona e a
-segunda aba informa que o openMotor não está carregado. Para a versão
+aba Motor informa a indisponibilidade da integração. Para a versão
 integrada, prepare o ambiente completo abaixo antes de iniciar.
 
 ## Gerar e instalar o pacote integrado
@@ -102,7 +107,7 @@ locais da interface e não fazem parte do projeto salvo.
   Fechar oferecem Salvar, Descartar e Cancelar quando há essas alterações.
 - Arquivos associados guardam apenas caminhos absolutos. Não são copiados,
   interpretados nem apagados ao remover a referência. Atualize as referências
-  se mover os arquivos ou trocar de computador. Resultados sinaliza referências
+  se mover os arquivos ou trocar de computador. Foguete sinaliza referências
   indisponíveis ao abrir a aba ou atualizar a lista.
 - Projetos MotorLab versão 1 são abertos automaticamente com geometria vazia.
   Ao salvar, passam à versão 2, que inclui geometry/units/shapes. A versão antiga
@@ -142,8 +147,13 @@ de desenvolvimento, execute também os comandos abaixo.
 ```powershell
 .\.venv\Scripts\python.exe tests/check_openmotor.py
 .\.venv\Scripts\python.exe app.py --test-ui
+.\.venv\Scripts\python.exe -m tests.check_layout
 ```
 
 O modo `--test-ui` abre e fecha janelas automaticamente, usa projetos
 temporários e grava o relatório em `%TEMP%\MotorLab-*.log`. O código de
-saída esperado é zero. Veja os resultados e limites no [STATUS](docs/STATUS.md).
+saída esperado é zero. A primeira linha do relatório aponta para a pasta
+das capturas. No Windows, tests.check_layout mede as três abas em nove
+combinações de escala Qt e tamanho de janela. Os arquivos ficam em
+%TEMP% e não entram no Git. Erros não tratados nos slots da interface
+normal geram um aviso com o caminho do log, quando disponível. Veja os resultados e limites no [STATUS](docs/STATUS.md).

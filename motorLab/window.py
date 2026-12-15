@@ -22,7 +22,7 @@ class MainWindow(QMainWindow):
         self.loading = False
         tabs = QTabWidget()
         self.pages = [GrainTab(), OpenMotorTab(openmotor_window), ResultsTab()]
-        for title, page in zip(("Grão", "openMotor", "Resultados"), self.pages):
+        for title, page in zip(("Grão", "Motor", "Foguete"), self.pages):
             tabs.addTab(page, title)
         self.pages[0].geometryChanged.connect(self.geometry_changed)
         self.setCentralWidget(tabs)
@@ -32,6 +32,7 @@ class MainWindow(QMainWindow):
             quit_action = self.openmotor_window.ui.actionQuit
             quit_action.triggered.disconnect()
             quit_action.triggered.connect(self.close)
+        self.statusBar().addPermanentWidget(QLabel("MotorLab 0.2.1"))
         self.build_project_panel()
         menu = self.menuBar().addMenu("&Arquivo")
         for title, shortcut, callback in (
@@ -76,7 +77,7 @@ class MainWindow(QMainWindow):
             buttons.addWidget(button)
             if fn == self.remove_file:
                 button.setEnabled(False)
-                self.files.currentRowChanged.connect(lambda row: button.setEnabled(row >= 0))
+                self.files.currentRowChanged.connect(lambda row, target=button: target.setEnabled(row >= 0))
         layout.addLayout(buttons)
         note = QLabel("Os arquivos originais não são copiados nem apagados. As referências usam caminhos absolutos.")
         note.setWordWrap(True)
@@ -146,7 +147,10 @@ class MainWindow(QMainWindow):
         answer.button(B.Discard).setText("Descartar")
         answer.button(B.Cancel).setText("Cancelar")
         answer.setDefaultButton(B.Cancel)
-        return answer.exec()
+        try:
+            return answer.exec()
+        finally:
+            answer.deleteLater()
 
     def may_discard(self):
         if not self.dirty:
@@ -220,7 +224,7 @@ class MainWindow(QMainWindow):
             file_manager = self.openmotor_window.app.fileManager
 
             if file_manager.savedVersion != file_manager.currentVersion:
-                choice = self.ask_save("openMotor")
+                choice = self.ask_save("Motor")
                 if choice == QMessageBox.StandardButton.Save:
                     file_manager.save()
                     if file_manager.savedVersion != file_manager.currentVersion:

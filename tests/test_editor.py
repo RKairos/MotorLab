@@ -84,7 +84,7 @@ class EditorTests(unittest.TestCase):
         QTest.keyClick(canvas,Qt.Key.Key_Return)
         self.assertEqual(len(g.shapes()),1)
         self.assertFalse(canvas.drawing)
-        g.width.setValue(120); g.height.setValue(80); g.apply_properties()
+        g.width_field.setValue(120); g.height_field.setValue(80); g.apply_properties()
         xs,ys = zip(*g.shapes()[0]['points'])
         self.assertAlmostEqual(max(xs)-min(xs),120)
         self.assertAlmostEqual(max(ys)-min(ys),80)

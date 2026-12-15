@@ -21,7 +21,7 @@ class ResultsTab(QWidget):
             self.refresh(self._source, force=True)
 
     def refresh(self, project, force=False):
-        self.heading.setText("Projeto: " + project["name"])
+        self.heading.setText("Foguete  •  " + project["name"])
         if not force and getattr(self, "_source", None) is project and self._paths == project["files"]:
             return
         self._source = project

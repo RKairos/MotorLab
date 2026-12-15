@@ -44,34 +44,44 @@ class GrainTab(QWidget):
         self.canvas = Canvas()
         split.addWidget(self.canvas)
         side = QWidget(); panel = QVBoxLayout(side)
-        panel.addWidget(QLabel("Formas"))
-        self.shape_list = QListWidget(); self.shape_list.setMaximumHeight(190)
-        panel.addWidget(self.shape_list)
+        panel.setContentsMargins(4, 4, 4, 4)
+        self.shape_list = QListWidget(); self.shape_list.setMaximumHeight(110)
+        self.shape_list.setMinimumHeight(34)
         self.properties = QWidget(); form = QFormLayout(self.properties)
         self.shape_name = QLineEdit(); form.addRow("Nome", self.shape_name)
         self.x = self.spin(-1000000); self.y = self.spin(-1000000)
-        self.diameter = self.spin(.001); self.width = self.spin(.001); self.height = self.spin(.001)
-        self.width.setMaximum(2000000)
-        self.height.setMaximum(2000000)
+        self.diameter = self.spin(.001); self.width_field = self.spin(.001); self.height_field = self.spin(.001)
+        self.width_field.setMaximum(2000000)
+        self.height_field.setMaximum(2000000)
         for title, field in (("X (origem)",self.x),("Y (origem)",self.y),("Diâmetro",self.diameter),
-                             ("Largura",self.width),("Altura",self.height)):
+                             ("Largura",self.width_field),("Altura",self.height_field)):
             form.addRow(title,field)
         self.apply_button = QPushButton("Aplicar propriedades")
-        self.apply_button.clicked.connect(self.apply_properties); form.addRow(self.apply_button)
+        self.apply_button.clicked.connect(self.apply_properties)
         self.vertices_button = QPushButton("Editar vértices…")
-        self.vertices_button.clicked.connect(self.edit_vertices); form.addRow(self.vertices_button)
+        self.vertices_button.clicked.connect(self.edit_vertices)
         self.delete_button = QPushButton("Excluir forma selecionada")
-        self.delete_button.clicked.connect(self.delete_selected); form.addRow(self.delete_button)
+        self.delete_button.clicked.connect(self.delete_selected)
         panel.addWidget(self.properties)
         note = QLabel("X/Y posicionam a origem da forma. Nos círculos, é o centro.\n\nLargura e altura redimensionam o polígono em torno da sua origem. Formas sobrepostas permanecem independentes.")
         note.setWordWrap(True); panel.addWidget(note); panel.addStretch()
+        controls = QWidget()
+        column = QVBoxLayout(controls)
+        column.setContentsMargins(0, 0, 0, 0)
         scroll = QScrollArea()
+        self.property_scroll = scroll
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         scroll.setWidget(side)
         scroll.setMinimumWidth(side.minimumSizeHint().width() + scroll.verticalScrollBar().sizeHint().width())
         split.setChildrenCollapsible(False)
-        split.addWidget(scroll); split.setStretchFactor(0,1); split.setSizes([650,260])
+        column.addWidget(QLabel("Formas"))
+        column.addWidget(self.shape_list)
+        column.addWidget(scroll, 1)
+        for action in (self.apply_button, self.vertices_button, self.delete_button):
+            column.addWidget(action)
+            action.setEnabled(False)
+        split.addWidget(controls); split.setStretchFactor(0,1); split.setSizes([650,260])
         layout.addWidget(split,1)
         self.hint = QLabel(); self.hint.setWordWrap(True); layout.addWidget(self.hint)
         self.canvas.drawingChanged.connect(self.drawing_changed)
@@ -86,6 +96,10 @@ class GrainTab(QWidget):
         self.snap.toggled.connect(self.options_changed)
         self.step.valueChanged.connect(self.options_changed)
         self.properties.setEnabled(False)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.shape_list.setMaximumHeight(max(34, min(110, event.size().height() - 440)))
 
     def drawing_changed(self, drawing, count):
         self.tools[self.add_circle].setEnabled(not drawing)
@@ -158,25 +172,28 @@ class GrainTab(QWidget):
         self.canvas.scene().clearSelection()
         if current:
             self.items[current.data(Qt.ItemDataRole.UserRole)].setSelected(True)
+            self.reveal_selection()
         self.updating = False
         self.update_properties()
 
     def update_properties(self):
         record = self.selected()
         self.properties.setEnabled(record is not None)
+        self.apply_button.setEnabled(record is not None)
+        self.delete_button.setEnabled(record is not None)
+        self.vertices_button.setEnabled(record is not None and record["type"] == "polygon")
         if not record:
             self.shape_name.clear(); return
         self.shape_name.setText(record["name"])
         self.x.setValue(record["x"]); self.y.setValue(record["y"])
         circle = record["type"] == "circle"
-        self.diameter.setEnabled(circle); self.width.setEnabled(not circle); self.height.setEnabled(not circle)
-        self.vertices_button.setEnabled(not circle)
+        self.diameter.setEnabled(circle); self.width_field.setEnabled(not circle); self.height_field.setEnabled(not circle)
         if circle:
             d = record["radius"]*2
-            self.diameter.setValue(d); self.width.setValue(d); self.height.setValue(d)
+            self.diameter.setValue(d); self.width_field.setValue(d); self.height_field.setValue(d)
         else:
             xs, ys = zip(*record["points"])
-            self.width.setValue(max(xs)-min(xs)); self.height.setValue(max(ys)-min(ys))
+            self.width_field.setValue(max(xs)-min(xs)); self.height_field.setValue(max(ys)-min(ys))
             self.diameter.setValue(.001)
 
     def store_shapes(self, shapes, selected=None):
@@ -187,8 +204,20 @@ class GrainTab(QWidget):
             QMessageBox.warning(self,"Geometria inválida",str(error)); return False
         self.project["geometry"] = geometry
         self.rebuild(selected)
+        if selected:
+            self.reveal_selection()
         self.geometryChanged.emit()
         return True
+
+    def reveal_selection(self):
+        item = self.items[self.selected()["id"]]
+        bounds = item.sceneBoundingRect()
+        visible = self.canvas.mapToScene(self.canvas.viewport().rect()).boundingRect()
+        if not visible.contains(bounds):
+            if bounds.width() > visible.width() or bounds.height() > visible.height():
+                self.canvas.fit_shapes()
+            else:
+                self.canvas.centerOn(bounds.center())
 
     def add_circle(self):
         if self.project is None:
@@ -234,9 +263,11 @@ class GrainTab(QWidget):
             candidate["radius"] = self.diameter.value()/2
         else:
             xs,ys = zip(*candidate["points"])
-            sx = self.width.value()/(max(xs)-min(xs)); sy = self.height.value()/(max(ys)-min(ys))
+            sx = self.width_field.value()/(max(xs)-min(xs)); sy = self.height_field.value()/(max(ys)-min(ys))
             candidate["points"] = [[x*sx,y*sy] for x,y in candidate["points"]]
-        if candidate != original:
+        if candidate == original:
+            self.hint.setText("As propriedades já estão aplicadas.")
+        else:
             self.store_shapes([candidate if s["id"]==original["id"] else s for s in self.shapes()],candidate["id"])
 
     def commit_positions(self):
@@ -288,4 +319,8 @@ class GrainTab(QWidget):
             if self.store_shapes([candidate if s["id"]==record["id"] else s for s in self.shapes()],record["id"]):
                 dialog.accept()
         buttons.accepted.connect(accept); buttons.rejected.connect(dialog.reject)
-        layout.addWidget(buttons); dialog.exec()
+        layout.addWidget(buttons)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()

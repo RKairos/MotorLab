@@ -1,5 +1,7 @@
 """Interações Qt reproduzíveis no código e no pacote Windows."""
 import os
+import sys
+import traceback
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,7 +12,7 @@ from PyQt6.QtCore import Qt, QPoint, QPointF, QTimer
 from PyQt6.QtGui import QWheelEvent, QAction
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (QApplication, QPushButton, QFileDialog, QMessageBox,
-                             QPlainTextEdit, QDialogButtonBox)
+                             QPlainTextEdit, QDialogButtonBox, QDialog)
 from motorLab.window import MainWindow
 from motorLab.project import load_project
 from motorLab.geometry import number
@@ -63,7 +65,11 @@ class Interface(unittest.TestCase):
 
     def tearDown(self):
         self.w.dirty = False
-        self.w.close()
+        if self.host and self.w.openmotor_window:
+            with patch.object(self.w, "ask_save", return_value=B.Discard):
+                self.w.close()
+        else:
+            self.w.close()
         APP.processEvents()
 
     def button(self, parent, name):
@@ -88,6 +94,12 @@ class Interface(unittest.TestCase):
         self.assertFalse(remove.isEnabled())
         with patch.object(QFileDialog, "getOpenFileNames", return_value=([str(f)] * 2, "")):
             click(self.button(w.dock, "Adicionar…"))
+        self.shot("21-associar")
+        with patch.object(QFileDialog, "getOpenFileNames", return_value=([str(f)], "")):
+            self.tab(2)
+            click(self.button(w.dock, "Adicionar…"))
+            self.assertEqual(w.pages[2].files.count(), 1)
+            self.tab(0)
         self.assertEqual(w.files.count(), 1)
         click(self.g.tools[self.g.add_circle])
         with patch.object(QFileDialog, "getSaveFileName", return_value=(str(p.with_suffix("")), "")):
@@ -112,6 +124,7 @@ class Interface(unittest.TestCase):
         click(w.files.viewport(), w.files.visualItemRect(w.files.item(0)).center())
         self.assertTrue(remove.isEnabled())
         click(remove)
+        self.shot("22-remover")
         self.assertEqual(w.pages[2].files.count(), 0)
         self.assertTrue(f.with_suffix(".bak").exists())
         self.menu(0, "Salvar")
@@ -208,6 +221,7 @@ class Interface(unittest.TestCase):
         click(g.delete_button)
         self.assertFalse(g.shapes())
         click(g.tools[g.fit_shapes])
+        self.shot("18-enquadrar")
         self.assertEqual(c.transform().m11(), 4)
         finish = g.tools[g.finish_polygon]
         cancel = g.tools[g.cancel_polygon]
@@ -224,9 +238,10 @@ class Interface(unittest.TestCase):
         self.assertFalse(finish.isEnabled())
         click(v, c.mapFromScene(QPointF(0, -40)))
         click(finish)
+        self.shot("19-concluir")
         self.assertEqual(g.selected()["type"], "polygon")
-        enter(g.width, 90)
-        enter(g.height, 80)
+        enter(g.width_field, 90)
+        enter(g.height_field, 80)
         click(g.apply_button)
         self.assertEqual(g.selected()["points"][1], [45, -40])
         def invalid_vertices():
@@ -249,14 +264,160 @@ class Interface(unittest.TestCase):
                 for line in ("0;0", "10;0", "0;10"):
                     QTest.keyClicks(field, line)
                     QTest.keyClick(field, KEY.Key_Return)
+                self.shot("20-vertices", dialog)
                 buttons = dialog.findChild(QDialogButtonBox)
                 kind = QDialogButtonBox.StandardButton
                 click(buttons.button(kind.Ok if apply else kind.Cancel))
             QTimer.singleShot(30, edit)
             click(g.vertices_button)
+            QTest.qWait(40)
+            self.assertFalse(g.findChildren(QDialog))
             self.assertEqual(g.selected()["points"][1], [10, 0] if apply else [45, -40])
         QTest.keyClick(c, KEY.Key_Delete)
         self.assertEqual(g.shapes(), [])
+
+    def shot(self, name, widget=None):
+        if self.host:
+            QTest.qWait(80)
+            path = self.host.capture_dir / (name + ".png")
+            self.assertTrue((widget or self.w).grab().save(str(path)))
+
+    def tab(self, index):
+        bar = self.w.centralWidget().tabBar()
+        click(bar, bar.tabRect(index).center())
+        QTest.qWait(30)
+        self.assertTrue(self.w.pages[index].isVisible())
+
+    def visible_button(self, button):
+        self.assertTrue(button.isVisible(), button.text())
+        self.assertTrue(button.visibleRegion().contains(button.rect().center()), button.text())
+        center = button.mapTo(self.w, button.rect().center())
+        self.assertIs(self.w.childAt(center), button, button.text())
+
+    def test_repeat(self):
+        w, g, c = self.w, self.g, self.c
+        self.assertEqual([w.centralWidget().tabText(i) for i in range(3)],
+                         ["Grão", "Motor", "Foguete"])
+        w.resize(910, 450)
+        QTest.qWait(60)
+        self.shot("01-redimensionada")
+        for i in range(2):
+            self.tab(2)
+            self.shot("02-foguete")
+            self.tab(0)
+            for b in [*g.tools.values(), g.apply_button, g.vertices_button, g.delete_button]:
+                self.visible_button(b)
+            click(g.tools[g.add_circle])
+            self.shot("03-circulo")
+            self.assertEqual(len(g.shapes()), 1)
+            g.y.setValue(500)
+            click(g.apply_button)
+            self.shot("04-propriedades")
+            self.assertEqual(g.selected()["y"], 500)
+            self.assertTrue(self.v.rect().contains(c.mapFromScene(0, -500)))
+            click(g.delete_button)
+            self.assertFalse(g.items)
+            self.shot("05-excluir")
+            click(g.tools[g.fit_shapes])
+            click(g.tools[g.start_polygon])
+            click(self.v, self.v.rect().center())
+            self.shot("06-desenho")
+            state = (c.points[:], c.transform(), c.mapToScene(self.v.rect().center()))
+            self.tab(1)
+            self.tab(2)
+            self.tab(0)
+            self.assertEqual(state, (c.points, c.transform(), c.mapToScene(self.v.rect().center())))
+            click(g.tools[g.cancel_polygon])
+            self.shot("07-cancelar")
+            self.assertIsNone(c.preview)
+            self.assertFalse(c.drawing)
+        w.showMaximized()
+        QTest.qWait(150)
+        self.assertTrue(w.isMaximized())
+        self.shot("08-maximizada")
+        w.showMinimized()
+        QTest.qWait(80)
+        self.assertTrue(w.isMinimized())
+        w.showNormal()
+        QTest.qWait(100)
+        self.assertTrue(w.isVisible())
+        self.assertEqual(len(g.findChildren(QDialog)), 0)
+
+    def test_motor_panel(self):
+        w = self.w
+        self.tab(1)
+        if not w.openmotor_window:
+            self.assertTrue(w.pages[1].heading.isVisible())
+            return
+        ui = w.openmotor_window.ui
+        editor = ui.motorEditor
+        dialog = w.openmotor_window.app.propellantManager.propMenu
+        table = ui.tableWidgetGrainList
+        initial = table.rowCount()
+        # Documento vazio e temporário da instância iniciada em modo de teste.
+        buttons = [ui.pushButtonEditGrain, ui.pushButtonCopyGrain,
+                   ui.pushButtonDeleteGrain, ui.pushButtonMoveGrainUp,
+                   ui.pushButtonMoveGrainDown]
+        self.assertFalse(any(b.isEnabled() for b in buttons))
+        self.shot("10-motor")
+        for i, size in enumerate([(910, 450), (1440, 860)]):
+            w.resize(*size)
+            QTest.qWait(80)
+            for b in buttons + [ui.pushButtonAddGrain, ui.pushButtonPropEditor]:
+                self.visible_button(b)
+            click(ui.pushButtonPropEditor)
+            self.assertTrue(dialog.isVisible())
+            self.assertTrue(dialog.screen().availableGeometry().contains(dialog.frameGeometry().center()))
+            self.shot("11-dialogo", dialog)
+            dialog.hide()
+            w.activateWindow()
+            self.assertFalse(dialog.isVisible())
+            self.tab(0)
+            self.tab(1)
+            click(ui.pushButtonAddGrain)
+            self.assertEqual(table.rowCount(), initial + 1)
+            self.assertGreater(editor.form.rowCount(), 0)
+            self.visible_button(editor.cancelButton)
+            self.visible_button(editor.applyButton)
+            self.shot("12-editor-" + str(i))
+            click(editor.cancelButton)
+            self.assertEqual(editor.form.rowCount(), 0)
+            self.assertFalse(editor.applyButton.isVisible())
+            self.assertTrue(ui.pushButtonEditGrain.isEnabled())
+            click(ui.pushButtonEditGrain)
+            self.shot("23-editar")
+            self.assertGreater(editor.form.rowCount(), 0)
+            self.tab(2)
+            self.tab(1)
+            self.visible_button(editor.applyButton)
+            click(editor.applyButton)
+            self.assertEqual(editor.form.rowCount(), 0)
+            self.shot("13-editor-fechado")
+            def select(row):
+                item = table.item(row, 0)
+                table.scrollToItem(item)
+                click(table.viewport(), table.visualItemRect(item).center())
+                self.assertEqual(table.currentRow(), row)
+            select(0)
+            click(ui.pushButtonCopyGrain)
+            self.assertEqual(table.rowCount(), initial + 2)
+            self.shot("14-copiar")
+            select(0)
+            self.assertFalse(ui.pushButtonMoveGrainUp.isEnabled())
+            click(ui.pushButtonMoveGrainDown)
+            self.assertEqual(table.currentRow(), 1)
+            self.shot("15-descer")
+            select(1)
+            click(ui.pushButtonMoveGrainUp)
+            self.assertEqual(table.currentRow(), 0)
+            self.shot("16-subir")
+            for count in (1, 0):
+                select(0)
+                self.assertTrue(ui.pushButtonDeleteGrain.isEnabled())
+                click(ui.pushButtonDeleteGrain)
+                self.assertEqual(table.rowCount(), initial + count)
+            self.shot("17-remover")
+            self.assertEqual(len(w.findChildren(type(editor))), 1)
 
     def test_view(self):
         w, g, c, v = self.w, self.g, self.c, self.v
@@ -283,6 +444,7 @@ class Interface(unittest.TestCase):
             for enabled in (False, True):
                 click(checkbox, QPoint(8, checkbox.height() // 2))
                 self.assertEqual(getattr(c, attr), enabled)
+                self.shot(f"24-{attr}-{enabled}")
         enter(g.step, 5)
         self.assertEqual(c.grid_step, 5)
         self.assertEqual(c.point(c.mapFromScene(QPointF(6, -9))), [5, 10])
@@ -309,8 +471,19 @@ class Interface(unittest.TestCase):
 def run_packaged(window):
     APP.setQuitOnLastWindowClosed(False)
     Interface.host = window
+    window.capture_dir = Path(tempfile.mkdtemp(prefix="MotorLab-QA-"))
+    QTest.qWait(200)
+    if not window.grab().save(str(window.capture_dir / "00-inicial.png")):
+        return 1
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(Interface)
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf8", prefix="MotorLab-",
                                      suffix=".log", delete=False) as log:
-        result = unittest.TextTestRunner(stream=log, verbosity=2).run(suite)
-    return 0 if result.wasSuccessful() else 1
+        print(window.capture_dir, file=log)
+        errors = []
+        def failed(kind, value, trace):
+            errors.append(value)
+            traceback.print_exception(kind, value, trace, file=log)
+            log.flush()
+        with patch.object(sys, "excepthook", failed):
+            result = unittest.TextTestRunner(stream=log, verbosity=2).run(suite)
+    return 0 if result.wasSuccessful() and not errors else 1
