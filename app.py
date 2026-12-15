@@ -1,11 +1,21 @@
-"""Ponto de entrada: execute este arquivo no VS Code."""
+
+"""Ponto de entrada do MotorLab."""
+
 import sys
-from PyQt6.QtWidgets import QApplication
+
+from motorLab.openmotor_runtime import create_openmotor_application
 from motorLab.window import MainWindow
 
+
 if __name__ == "__main__":
-    app = QApplication(sys.argv)
+    # Utiliza a aplicação Qt original do OpenMotor.
+    app = create_openmotor_application()
     app.setApplicationName("MotorLab")
-    window = MainWindow()
+
+    # Incorpora a janela do OpenMotor na aba 2.
+    window = MainWindow(openmotor_window=app.window)
+
+    # Exibe apenas a janela principal do MotorLab.
     window.show()
+
     sys.exit(app.exec())

@@ -11,19 +11,26 @@ from .tabs.results import ResultsTab
 
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, openmotor_window=None):
         super().__init__()
+        self.openmotor_window = openmotor_window
         self.resize(1440, 860)
         self.project = new_project()
         self.path = None
         self.dirty = False
         self.loading = False
         tabs = QTabWidget()
-        self.pages = [GrainTab(), OpenMotorTab(), ResultsTab()]
+        self.pages = [GrainTab(), OpenMotorTab(openmotor_window), ResultsTab()]
         for title, page in zip(("Grão", "openMotor", "Resultados"), self.pages):
             tabs.addTab(page, title)
         self.pages[0].geometryChanged.connect(self.geometry_changed)
         self.setCentralWidget(tabs)
+        # O botão "Quit" original do OpenMotor deve fechar
+        # o MotorLab, respeitando os avisos de arquivos não salvos.
+        if self.openmotor_window is not None:
+            quit_action = self.openmotor_window.ui.actionQuit
+            quit_action.triggered.disconnect()
+            quit_action.triggered.connect(self.close)
         self.build_project_panel()
         menu = self.menuBar().addMenu("&Arquivo")
         for title, shortcut, callback in (
@@ -180,6 +187,15 @@ class MainWindow(QMainWindow):
         return True
 
     def closeEvent(self, event):
+    # Verifica alterações não salvas no OpenMotor.
+        if self.openmotor_window is not None:
+            file_manager = self.openmotor_window.app.fileManager
+
+            if not file_manager.unsavedCheck():
+                event.ignore()
+                return
+
+        # Verifica alterações não salvas no MotorLab.
         if self.may_discard():
             event.accept()
         else:
