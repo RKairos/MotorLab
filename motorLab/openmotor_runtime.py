@@ -17,6 +17,10 @@ def create_openmotor_application():
     if QApplication.instance() is not None:
         raise RuntimeError("A aplicação Qt já foi inicializada.")
 
+    if getattr(sys, "frozen", False):
+        from external.openMotor import app as bundled
+        return _start(bundled)
+
     source = OPENMOTOR_ROOT / "app.py"
 
     if not source.is_file():
@@ -41,6 +45,10 @@ def create_openmotor_application():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 
+    return _start(module)
+
+
+def _start(module):
     # O OpenMotor usa sys.argv[0] para localizar seu ícone.
     original_argv0 = sys.argv[0]
     openmotor_entry = str(OPENMOTOR_ROOT / "main.py")

@@ -28,6 +28,7 @@ class ShapeItem(QGraphicsPathItem):
 
 
 class Canvas(QGraphicsView):
+    drawingChanged = pyqtSignal(bool, int)
     polygonFinished = pyqtSignal(list)
     moved = pyqtSignal()
     deleteRequested = pyqtSignal()
@@ -65,6 +66,7 @@ class Canvas(QGraphicsView):
         self.cancel_polygon()
         self.scene().clearSelection()
         self.drawing = True
+        self.drawingChanged.emit(True, 0)
         self.setCursor(Qt.CursorShape.CrossCursor)
         self.setFocus()
         self.hintChanged.emit("Polígono: clique nos vértices • Enter conclui • Backspace desfaz ponto • Esc cancela")
@@ -76,6 +78,7 @@ class Canvas(QGraphicsView):
         self.points = []
         self.cursor_point = None
         self.drawing = False
+        self.drawingChanged.emit(False, 0)
         self.unsetCursor()
         self.viewport().update()
         self.hintChanged.emit("Roda: zoom • botão central: mover vista • arraste uma forma para movê-la • unidades: mm")
@@ -113,6 +116,7 @@ class Canvas(QGraphicsView):
             if not self.points or p != self.points[-1]:
                 if len(self.points) < 200:
                     self.points.append(p)
+                    self.drawingChanged.emit(True, len(self.points))
                     self.update_preview()
             event.accept()
             return
@@ -152,6 +156,7 @@ class Canvas(QGraphicsView):
             if event.key() == Qt.Key.Key_Backspace:
                 if self.points:
                     self.points.pop()
+                    self.drawingChanged.emit(True, len(self.points))
                     self.update_preview()
                 return
         elif event.key() == Qt.Key.Key_Delete:

@@ -1,9 +1,18 @@
 # MotorLab — editor geométrico 2D
 
-A versão no Git reúne o editor 2D **Grão**, a aba reservada **openMotor**
-e **Resultados**, que lista referências a arquivos. O MotorLab não executa
-simulações nem exporta geometria. O [diagnóstico da Etapa 0](docs/STATUS.md)
-distingue essa versão da integração experimental encontrada na pasta local.
+O MotorLab reúne o editor **Grão**, a janela independente **openMotor**
+e as referências de arquivos em **Resultados**. Os dois documentos são
+salvos separadamente. Não há transferência automática de formas ou resultados.
+
+## Usar a versão instalada
+
+Abra **MotorLab** na Área de Trabalho ou execute
+`%LOCALAPPDATA%\Programs\MotorLab\MotorLab.exe`. Mantenha a pasta
+`_internal` junto do executável. O pacote Windows x64 inclui Python e Qt.
+
+Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S e Ctrl+Q pertencem à janela principal.
+Use os menus da segunda aba para o documento externo. Ao fechar, cada
+documento com alterações confirmadas tem seu próprio aviso.
 
 ## Executar no Windows com PowerShell
 
@@ -16,8 +25,41 @@ if (!(Test-Path .\.venv\Scripts\python.exe)) { py -3.13 -m venv .venv }
 ```
 
 No VS Code, selecione o interpretador da .venv. A configuração de F5 usa
-app.py. O requisito declarado é PyQt6>=6.8,<7. Ele cobre a versão do Git.
-A cópia experimental exige arquivos externos e dependências adicionais.
+app.py. Com apenas PyQt6 e sem a pasta externa, o editor funciona e a
+segunda aba informa que o openMotor não está carregado. Para a versão
+integrada, prepare o ambiente completo abaixo antes de iniciar.
+
+## Gerar e instalar o pacote integrado
+
+Use Python 3.13 x64. requirements-build.txt registra as versões usadas
+para empacotar, inclusive PyInstaller e hooks. A pasta external é ignorada
+no Git. Se ainda não existir, obtenha a revisão de referência.
+
+```powershell
+if (!(Test-Path .\external\openMotor)) {
+    git clone https://github.com/reilleya/openMotor.git external/openMotor
+    git -C external/openMotor checkout --detach dcc7fd62045d55036451b833f60e16a786f4685d
+}
+git -C external/openMotor rev-parse HEAD
+.\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\build.ps1
+```
+
+O script gera módulos Qt ausentes a partir dos formulários externos e
+recria `dist\MotorLab`. Reserve essa pasta para a saída da compilação.
+Se a cópia externa já existir, confira a revisão e os módulos já gerados.
+
+Feche o MotorLab. Teste o pacote antes de instalar.
+
+```powershell
+$processo = Start-Process .\dist\MotorLab\MotorLab.exe -ArgumentList '--test-ui' -PassThru -Wait
+if ($processo.ExitCode -ne 0) { throw "Falha nos testes da interface" }
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1
+```
+
+A instalação por usuário cria o atalho uma vez. Nas atualizações, o script
+preserva a pasta anterior como `MotorLab-backup-*` em `%LOCALAPPDATA%\Programs`.
+Guarde projetos fora da instalação. O pacote não tem assinatura digital.
 
 ## Começar a desenhar
 
@@ -56,14 +98,12 @@ locais da interface e não fazem parte do projeto salvo.
 
 - O painel Projeto mantém nome, descrição e arquivos associados.
 - Ctrl+S salva, Ctrl+O abre, Ctrl+N cria um projeto vazio.
-- **Salve antes de reabrir o mesmo arquivo.** Se escolher Salvar durante
-  a reabertura, a janela pode exibir a versão anterior como se estivesse
-  atualizada. Nesse caso, reabra o arquivo antes de editar ou salvar novamente.
 - O asterisco indica alterações confirmadas ainda não salvas. Novo, Abrir e
   Fechar oferecem Salvar, Descartar e Cancelar quando há essas alterações.
 - Arquivos associados guardam apenas caminhos absolutos. Não são copiados,
   interpretados nem apagados ao remover a referência. Atualize as referências
-  se mover os arquivos ou trocar de computador.
+  se mover os arquivos ou trocar de computador. Resultados sinaliza referências
+  indisponíveis ao abrir a aba ou atualizar a lista.
 - Projetos MotorLab versão 1 são abertos automaticamente com geometria vazia.
   Ao salvar, passam à versão 2, que inclui geometry/units/shapes. A versão antiga
   do programa não abre arquivos versão 2; use Salvar como para manter um original.
@@ -84,7 +124,9 @@ locais da interface e não fazem parte do projeto salvo.
 | motorLab/geometry.py | Validação das formas planas |
 | motorLab/tabs/grain.py | Ferramentas, lista e propriedades |
 | motorLab/tabs/canvas.py | Desenho, grade, zoom e interação com mouse |
-| motorLab/tabs/openmotor.py | Aba reservada |
+| motorLab/tabs/openmotor.py | Hospedagem opcional da janela externa |
+| motorLab/openmotor_runtime.py | Inicialização externa no código e no pacote |
+| tests/test_ui.py | Interações Qt no código e no executável |
 | motorLab/tabs/results.py | Lista de referências |
 | tests/test_editor.py | Verificações de interface e persistência |
 
@@ -94,6 +136,14 @@ locais da interface e não fazem parte do projeto salvo.
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Os sete testes exercitam o editor, a persistência, a migração v1, o
-cancelamento e a rejeição de dados inválidos. A suíte usa Qt offscreen por
-padrão. Veja os resultados e limites da validação no [STATUS](docs/STATUS.md).
+A suíte usa Qt offscreen por padrão. Para testar a integração no ambiente
+de desenvolvimento, execute também os comandos abaixo.
+
+```powershell
+.\.venv\Scripts\python.exe tests/check_openmotor.py
+.\.venv\Scripts\python.exe app.py --test-ui
+```
+
+O modo `--test-ui` abre e fecha janelas automaticamente, usa projetos
+temporários e grava o relatório em `%TEMP%\MotorLab-*.log`. O código de
+saída esperado é zero. Veja os resultados e limites no [STATUS](docs/STATUS.md).

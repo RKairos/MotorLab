@@ -3,7 +3,7 @@ from copy import deepcopy
 from uuid import uuid4
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QSplitter, QFormLayout, QLineEdit, QDoubleSpinBox, QListWidget, QListWidgetItem,
+    QScrollArea, QSplitter, QFormLayout, QLineEdit, QDoubleSpinBox, QListWidget, QListWidgetItem,
     QCheckBox, QMessageBox, QDialog, QDialogButtonBox, QPlainTextEdit)
 from .canvas import Canvas, ShapeItem
 from ..geometry import validate_geometry, validate_points
@@ -19,19 +19,23 @@ class GrainTab(QWidget):
         self.items = {}
         layout = QVBoxLayout(self)
         self.heading = QLabel("Editor geométrico 2D")
+        self.heading.setTextFormat(Qt.TextFormat.PlainText)
+        self.heading.setWordWrap(True)
         layout.addWidget(self.heading)
+        self.tools = {}
         toolbar = QHBoxLayout()
         for title, callback in (("+ Círculo", self.add_circle), ("+ Polígono", self.start_polygon),
                                 ("Concluir polígono", self.finish_polygon), ("Cancelar desenho", self.cancel_polygon),
                                 ("Enquadrar", self.fit_shapes)):
             button = QPushButton(title)
             button.clicked.connect(callback)
+            self.tools[callback] = button
             toolbar.addWidget(button)
         layout.addLayout(toolbar)
         options = QHBoxLayout()
         self.grid = QCheckBox("Grade"); self.grid.setChecked(True)
         self.snap = QCheckBox("Ajustar à grade"); self.snap.setChecked(True)
-        self.step = QDoubleSpinBox(); self.step.setRange(.001,10000); self.step.setDecimals(3)
+        self.step = QDoubleSpinBox(); self.step.setDecimals(3); self.step.setRange(.001,10000)
         self.step.setValue(10); self.step.setSuffix(" mm")
         options.addWidget(self.grid); options.addWidget(self.snap)
         options.addWidget(QLabel("Passo:")); options.addWidget(self.step); options.addStretch()
@@ -47,6 +51,8 @@ class GrainTab(QWidget):
         self.shape_name = QLineEdit(); form.addRow("Nome", self.shape_name)
         self.x = self.spin(-1000000); self.y = self.spin(-1000000)
         self.diameter = self.spin(.001); self.width = self.spin(.001); self.height = self.spin(.001)
+        self.width.setMaximum(2000000)
+        self.height.setMaximum(2000000)
         for title, field in (("X (origem)",self.x),("Y (origem)",self.y),("Diâmetro",self.diameter),
                              ("Largura",self.width),("Altura",self.height)):
             form.addRow(title,field)
@@ -59,9 +65,16 @@ class GrainTab(QWidget):
         panel.addWidget(self.properties)
         note = QLabel("X/Y posicionam a origem da forma. Nos círculos, é o centro.\n\nLargura e altura redimensionam o polígono em torno da sua origem. Formas sobrepostas permanecem independentes.")
         note.setWordWrap(True); panel.addWidget(note); panel.addStretch()
-        split.addWidget(side); split.setStretchFactor(0,1); split.setSizes([650,260])
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        scroll.setWidget(side)
+        scroll.setMinimumWidth(side.minimumSizeHint().width() + scroll.verticalScrollBar().sizeHint().width())
+        split.setChildrenCollapsible(False)
+        split.addWidget(scroll); split.setStretchFactor(0,1); split.setSizes([650,260])
         layout.addWidget(split,1)
         self.hint = QLabel(); self.hint.setWordWrap(True); layout.addWidget(self.hint)
+        self.canvas.drawingChanged.connect(self.drawing_changed)
         self.canvas.hintChanged.connect(self.hint.setText)
         self.canvas.cancel_polygon()
         self.canvas.polygonFinished.connect(self.add_polygon)
@@ -73,6 +86,13 @@ class GrainTab(QWidget):
         self.snap.toggled.connect(self.options_changed)
         self.step.valueChanged.connect(self.options_changed)
         self.properties.setEnabled(False)
+
+    def drawing_changed(self, drawing, count):
+        self.tools[self.add_circle].setEnabled(not drawing)
+        self.tools[self.start_polygon].setEnabled(not drawing)
+        self.tools[self.finish_polygon].setEnabled(drawing and count >= 3)
+        self.tools[self.cancel_polygon].setEnabled(drawing)
+        self.shape_list.setEnabled(not drawing)
 
     @staticmethod
     def spin(minimum):
@@ -261,7 +281,9 @@ class GrainTab(QWidget):
                 points = [[float(v.strip()) for v in line.split(';')] for line in editor.toPlainText().splitlines() if line.strip()]
                 validate_points(points)
             except (ValueError,OverflowError) as error:
-                QMessageBox.warning(dialog,"Vértices inválidos",str(error)); return
+                QMessageBox.warning(dialog, "Vértices inválidos",
+                                    "Use um par X;Y por linha e ponto decimal." if "float" in str(error) else str(error))
+                return
             candidate = deepcopy(record); candidate["points"] = points
             if self.store_shapes([candidate if s["id"]==record["id"] else s for s in self.shapes()],record["id"]):
                 dialog.accept()

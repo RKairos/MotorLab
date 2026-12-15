@@ -70,6 +70,12 @@ class EditorTests(unittest.TestCase):
         g.delete_selected()
         self.assertEqual(g.shapes(),[])
 
+    def test_large_polygon_keeps_dimensions_on_rename(self):
+        self.g.add_polygon([[-900000, 0], [900000, 0], [0, 100]])
+        self.g.shape_name.setText("Grande")
+        self.g.apply_properties()
+        self.assertEqual(self.g.selected()["points"][1], [900000, -50])
+
     def test_polygon_mouse_keyboard_dimensions(self):
         g = self.g; canvas = g.canvas
         g.start_polygon()

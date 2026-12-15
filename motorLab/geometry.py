@@ -6,7 +6,7 @@ LIMIT = 1000000
 
 
 def number(value, minimum=-LIMIT, maximum=LIMIT):
-    return type(value) in (int, float) and isfinite(value) and minimum <= value <= maximum
+    return type(value) in (int, float) and minimum <= value <= maximum and isfinite(value)
 
 
 def validate_points(points):

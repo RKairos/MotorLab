@@ -14,7 +14,8 @@ class MainWindow(QMainWindow):
     def __init__(self, openmotor_window=None):
         super().__init__()
         self.openmotor_window = openmotor_window
-        self.resize(1440, 860)
+        available = self.screen().availableGeometry()
+        self.resize(min(1440, available.width()), min(860, available.height() - 50))
         self.project = new_project()
         self.path = None
         self.dirty = False
@@ -40,7 +41,14 @@ class MainWindow(QMainWindow):
             ("Salvar como…", QKeySequence.StandardKey.SaveAs, self.save_as),
             ("Sair", QKeySequence.StandardKey.Quit, self.close)):
             action = QAction(title, self)
-            action.setShortcut(QKeySequence(shortcut))
+            key = QKeySequence(shortcut)
+            if key.isEmpty():
+                key = QKeySequence({"Salvar como…": "Ctrl+Shift+S", "Sair": "Ctrl+Q"}.get(title, ""))
+            action.setShortcut(key)
+            if openmotor_window and not key.isEmpty():
+                for other in openmotor_window.findChildren(QAction):
+                    if key in other.shortcuts():
+                        other.setShortcuts([s for s in other.shortcuts() if s != key])
             action.triggered.connect(lambda checked=False, fn=callback: fn())
             menu.addAction(action)
         view = self.menuBar().addMenu("Exibir")
@@ -66,6 +74,9 @@ class MainWindow(QMainWindow):
             button = QPushButton(title)
             button.clicked.connect(fn)
             buttons.addWidget(button)
+            if fn == self.remove_file:
+                button.setEnabled(False)
+                self.files.currentRowChanged.connect(lambda row: button.setEnabled(row >= 0))
         layout.addLayout(buttons)
         note = QLabel("Os arquivos originais não são copiados nem apagados. As referências usam caminhos absolutos.")
         note.setWordWrap(True)
@@ -106,7 +117,12 @@ class MainWindow(QMainWindow):
 
     def add_files(self):
         paths, _ = QFileDialog.getOpenFileNames(self, "Associar arquivos")
-        added = [p for p in paths if p not in self.project["files"]]
+        known = {Path(p) for p in self.project["files"]}
+        added = []
+        for path in paths:
+            if Path(path) not in known:
+                added.append(path)
+                known.add(Path(path))
         if added:
             self.project["files"].extend(added)
             self.dirty = True
@@ -119,20 +135,24 @@ class MainWindow(QMainWindow):
             self.dirty = True
             self.populate()
 
-    def may_discard(self):
-        if not self.dirty:
-            return True
+    def ask_save(self, document):
         B = QMessageBox.StandardButton
         answer = QMessageBox(self)
         answer.setWindowTitle("Alterações não salvas")
-        answer.setText("Deseja salvar as alterações antes de continuar?")
+        answer.setText(f"Deseja salvar as alterações em {document} antes de continuar?")
         answer.setIcon(QMessageBox.Icon.Question)
         answer.setStandardButtons(B.Save | B.Discard | B.Cancel)
         answer.button(B.Save).setText("Salvar")
         answer.button(B.Discard).setText("Descartar")
         answer.button(B.Cancel).setText("Cancelar")
         answer.setDefaultButton(B.Cancel)
-        result = answer.exec()
+        return answer.exec()
+
+    def may_discard(self):
+        if not self.dirty:
+            return True
+        B = QMessageBox.StandardButton
+        result = self.ask_save("MotorLab")
         if result == B.Save:
             return self.save()
         return result == B.Discard
@@ -150,10 +170,18 @@ class MainWindow(QMainWindow):
             return
         try:
             candidate = load_project(filename)
-        except (OSError, ValueError, UnicodeError) as error:
+        except (OSError, ValueError, RecursionError) as error:
             QMessageBox.warning(self, "Não foi possível abrir", str(error))
             return
+        pending = self.dirty
         if self.may_discard():
+            # Salvar (inclusive Salvar como) pode ter substituído o arquivo lido.
+            if pending and self.path == Path(filename) and not self.dirty:
+                try:
+                    candidate = load_project(filename)
+                except (OSError, ValueError, RecursionError) as error:
+                    QMessageBox.warning(self, "Não foi possível reabrir", str(error))
+                    return
             self.project = candidate
             self.path = Path(filename)
             self.dirty = False
@@ -187,13 +215,20 @@ class MainWindow(QMainWindow):
         return True
 
     def closeEvent(self, event):
-    # Verifica alterações não salvas no OpenMotor.
+        # Verifica alterações não salvas no OpenMotor.
         if self.openmotor_window is not None:
             file_manager = self.openmotor_window.app.fileManager
 
-            if not file_manager.unsavedCheck():
-                event.ignore()
-                return
+            if file_manager.savedVersion != file_manager.currentVersion:
+                choice = self.ask_save("openMotor")
+                if choice == QMessageBox.StandardButton.Save:
+                    file_manager.save()
+                    if file_manager.savedVersion != file_manager.currentVersion:
+                        event.ignore()
+                        return
+                elif choice != QMessageBox.StandardButton.Discard:
+                    event.ignore()
+                    return
 
         # Verifica alterações não salvas no MotorLab.
         if self.may_discard():

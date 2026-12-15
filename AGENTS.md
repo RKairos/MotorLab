@@ -7,7 +7,7 @@
 - Ambiente virtual: .venv.
 
 ## Forma de trabalho
-- O Codex pode implementar alterações diretamente, executar testes e documentar resultados dentro do escopo solicitado.
+- O Codex pode editar diretamente o código, executar testes, gerar builds e documentar resultados no escopo solicitado. Validar também o executável quando houver empacotamento.
 - Trabalhar com um objetivo por etapa. Explicar o problema e a solução antes de editar.
 - Conferir branch, status e diferenças. Preservar alterações locais e separar o trabalho do usuário do commit da etapa.
 - Executar testes pertinentes com dados temporários isolados. Verificar a inicialização quando a interface mudar.

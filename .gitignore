@@ -16,3 +16,5 @@ __pycache__/
 
 # Cache do PowerShell criado dentro do projeto
 /Microsoft/
+/build/
+/dist/
