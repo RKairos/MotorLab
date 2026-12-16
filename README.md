@@ -1,6 +1,6 @@
 # MotorLab — editor geométrico 2D
 
-O MotorLab 0.2.1 reúne o editor **Grão**, a aba **Motor** com o documento
+O MotorLab 0.2.2 reúne o editor **Grão**, a aba **Motor** com o documento
 independente e as referências de arquivos em **Foguete**. Os dois documentos são
 salvos separadamente. Não há transferência automática de formas ou resultados.
 
@@ -13,7 +13,9 @@ Abra **MotorLab** na Área de Trabalho ou execute
 Confira a versão no canto inferior direito. Em **Grão**, os campos rolam
 separadamente da lista e das ações. Ao aplicar uma posição fora da vista,
 o editor volta a mostrar a forma. Em **Motor**, os campos e o gráfico têm
-rolagem própria em telas menores. **Foguete** mantém as referências do projeto.
+rolagem própria em telas menores. A barra de menus e o conteúdo são filhos
+da aba. Os diálogos pertencem à janela principal. Um novo clique recupera
+um diálogo minimizado ou fora do monitor. **Foguete** mantém as referências do projeto.
 
 Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S e Ctrl+Q pertencem à janela principal.
 Use os menus da segunda aba para o documento externo. Ao fechar, cada
@@ -129,7 +131,9 @@ locais da interface e não fazem parte do projeto salvo.
 | motorLab/geometry.py | Validação das formas planas |
 | motorLab/tabs/grain.py | Ferramentas, lista e propriedades |
 | motorLab/tabs/canvas.py | Desenho, grade, zoom e interação com mouse |
-| motorLab/tabs/openmotor.py | Hospedagem opcional da janela externa |
+| motorLab/tabs/openmotor.py | Integração visual da aba Motor |
+| motorLab/presentation.py | Transferência de conteúdo e ativação de diálogos |
+| tests/check_windows.py | Medição de menus e janelas no Windows |
 | motorLab/openmotor_runtime.py | Inicialização externa no código e no pacote |
 | tests/test_ui.py | Interações Qt no código e no executável |
 | motorLab/tabs/results.py | Lista de referências |
@@ -157,3 +161,22 @@ das capturas. No Windows, tests.check_layout mede as três abas em nove
 combinações de escala Qt e tamanho de janela. Os arquivos ficam em
 %TEMP% e não entram no Git. Erros não tratados nos slots da interface
 normal geram um aviso com o caminho do log, quando disponível. Veja os resultados e limites no [STATUS](docs/STATUS.md).
+
+### Verificar menus e diálogos no Windows
+
+Feche as demais instâncias. O diagnóstico alterna as abas, move e maximiza
+a janela, redimensiona o painel Projeto e recupera diálogos fora da tela.
+Use uma sessão gráfica desbloqueada e evite interagir durante a execução.
+
+```powershell
+.\.venv\Scripts\python.exe app.py --test-windows
+$exe = Join-Path $env:LOCALAPPDATA 'Programs\MotorLab\MotorLab.exe'
+$teste = Start-Process $exe -ArgumentList '--test-windows' -Wait -PassThru
+$teste.ExitCode
+```
+
+O resultado esperado é zero e a última linha de `diagnostico.log` deve ser
+`OK`. Cada execução cria uma pasta `%TEMP%\MotorLab-Windows-*` com medidas e
+imagens. Sem a integração, apenas os controles fictícios são exercitados.
+A variável `MOTORLAB_QA_SCREEN` seleciona o índice do monitor a partir de zero.
+Veja [diagnóstico e capturas comparativas](docs/STATUS.md).

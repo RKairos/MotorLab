@@ -1,7 +1,7 @@
 
 """Aba que hospeda a janela original do OpenMotor."""
 
-from PyQt6.QtCore import Qt
+from ..presentation import DialogPresenter, mount_content
 from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -34,8 +34,6 @@ class OpenMotorTab(QWidget):
         # Reaproveita os widgets e as conexões da janela incorporada.
         ui = openmotor_window.ui
         openmotor_window.hide()
-        openmotor_window.setWindowFlags(Qt.WindowType.Widget)
-        openmotor_window.setMinimumSize(0, 0)
         ui.centralwidget.setMinimumWidth(0)
 
         # Somente os campos e a prévia rolam. Ações e lista ficam na coluna.
@@ -58,16 +56,28 @@ class OpenMotorTab(QWidget):
         ui.resultsWidget.setMinimumWidth(470)
         self.chart_scroll = self.scrollable(charts)
         ui.horizontalLayout.addWidget(self.chart_scroll, 1)
-        layout.addWidget(openmotor_window)
-        openmotor_window.show()
+        layout.setSpacing(0)
+        self.content = mount_content(openmotor_window, layout)
 
-        # Diálogos sem dono eram abertos em relação à tela ou atrás da janela.
-        for dialog in (openmotor_window.app.propellantManager.propMenu,
-                       openmotor_window.app.preferencesManager.menu,
-                       openmotor_window.aboutDialog):
-            dialog.setParent(self, dialog.windowFlags())
-            dialog.setMinimumSize(0, 0)
-            dialog.resize(dialog.size().boundedTo(self.screen().availableGeometry().size() * 0.9))
+    def bind_dialogs(self, owner):
+        window = self.openmotor_window
+        ui = window.ui
+        app = window.app
+        manager = app.propellantManager
+        preferences = app.preferencesManager
+        self.presenters = {}
+        for action, dialog, show in (
+            (ui.actionPropellantEditor, manager.propMenu, manager.showMenu),
+            (ui.actionPreferences, preferences.menu, preferences.showMenu),
+            (ui.actionAboutOpenMotor, window.aboutDialog, window.aboutDialog.show),
+        ):
+            presenter = DialogPresenter(owner, dialog, show)
+            self.presenters[action] = presenter
+            action.triggered.disconnect(show)
+            action.triggered.connect(presenter.open)
+            if dialog is manager.propMenu:
+                ui.pushButtonPropEditor.pressed.disconnect(show)
+                ui.pushButtonPropEditor.clicked.connect(presenter.open)
 
     @staticmethod
     def scrollable(widget):

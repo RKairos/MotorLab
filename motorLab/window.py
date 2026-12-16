@@ -29,10 +29,11 @@ class MainWindow(QMainWindow):
         # O botão "Quit" original do OpenMotor deve fechar
         # o MotorLab, respeitando os avisos de arquivos não salvos.
         if self.openmotor_window is not None:
+            self.pages[1].bind_dialogs(self)
             quit_action = self.openmotor_window.ui.actionQuit
             quit_action.triggered.disconnect()
             quit_action.triggered.connect(self.close)
-        self.statusBar().addPermanentWidget(QLabel("MotorLab 0.2.1"))
+        self.statusBar().addPermanentWidget(QLabel("MotorLab 0.2.2"))
         self.build_project_panel()
         menu = self.menuBar().addMenu("&Arquivo")
         for title, shortcut, callback in (

@@ -437,7 +437,8 @@ class Interface(unittest.TestCase):
             click(bar, bar.tabRect(i).center())
             self.assertTrue(w.pages[i].isVisible())
             if i == 1 and w.openmotor_window:
-                self.assertTrue(w.openmotor_window.isVisible())
+                self.assertFalse(w.openmotor_window.isVisible())
+                self.assertTrue(w.pages[1].content.isVisible())
         for seq in ("Ctrl+O", "Ctrl+N", "Ctrl+S", "Ctrl+Shift+S", "Ctrl+Q"):
             self.assertEqual(sum(a.shortcut().toString() == seq for a in w.findChildren(QAction)), 1, seq)
         for checkbox, attr in [(g.grid, "show_grid"), (g.snap, "snap")]:

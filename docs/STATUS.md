@@ -1,10 +1,7 @@
-# MotorLab 0.2.1 — revisão da interface em 15/12/2026
+# MotorLab 0.2.2 — revisão de janelas de 16/12/2026
 
-Base local e remota da revisão em main, dbef7c1. A versão é exibida no
-canto inferior direito. As abas são Grão, Motor e Foguete.
-
-O repositório externo continua ignorado em external/openMotor, revisão
-dcc7fd62045d55036451b833f60e16a786f4685d, versão exibida 0.6.2.
+A base local e remota era c624a89. As abas permanecem Grão, Motor e Foguete.
+A versão aparece no canto inferior direito.
 
 ## Estado da aplicação
 
@@ -19,73 +16,132 @@ dcc7fd62045d55036451b833f60e16a786f4685d, versão exibida 0.6.2.
   Não há sincronização de geometria, importação de resultados nem gráficos
   próprios do MotorLab.
 
-## Correções verificadas
+## Comparação com o original
 
-- Abrir o mesmo projeto e escolher Salvar recarrega os dados atualizados.
-  Um JSON inválido preserva a janela. Inteiros extremos são rejeitados sem
-  transbordar a conversão numérica.
-- O fechamento confere se o salvamento externo realmente terminou antes de
-  descartar a janela. Os atalhos compartilhados ficam com o MotorLab.
-- Referências repetidas são filtradas na inclusão. Foguete identifica
-  caminhos ausentes ao mostrar a aba e ao trocar o projeto ou as referências.
-- O painel de propriedades permite rolagem. A janela respeita a área disponível.
-  Concluir exige três pontos. Cancelar, excluir e remover referência dependem
-  do estado da edição ou seleção. A lista fica bloqueada durante o desenho.
-- O editor aceita dimensões de polígonos até a amplitude das coordenadas locais.
-  A mensagem de erro de vértices orienta sobre o formato X;Y.
+O openMotor 0.6.2 vem da branch staging em dcc7fd62045d55036451b833f60e16a786f4685d.
+O Git externo estava limpo. Os 14 módulos gerados a partir dos formulários .ui
+coincidiram linha por linha com a saída de PyQt6.uic 6.12.0. A pasta external
+continua fora do repositório do MotorLab.
 
-## Diagnóstico visual e correções da versão 0.2.1
+- ab6c9ba registrou a inicialização da QApplication externa, a adaptação do
+  caminho para recursos, o encaixe da janela com rolagem e o vínculo do
+  comando de saída e da verificação de alterações pendentes à janela principal.
+- dbef7c1 incluiu o carregamento no executável, o modo sem integração,
+  a eliminação de atalhos duplicados e as confirmações separadas ao fechar.
+- c624a89 reduziu mínimos, separou a rolagem do gráfico e dos campos,
+  moveu os botões para fora da rolagem e vinculou três diálogos à página.
+  A QMainWindow já exibida pelo construtor externo ainda era convertida
+  em Qt.Widget e inserida no layout.
+- A versão 0.2.2 mantém uma QApplication. A janela externa fica oculta
+  como controladora. A barra de menus é transferida para o layout da aba e
+  takeCentralWidget transfere o conteúdo. Os controles, ações e conexões
+  originais são reutilizados. A adaptação não altera o código externo.
 
-- Na abertura, a área de Motor tinha 1098 × 776 unidades lógicas para
-  uma janela de no mínimo 1300 × 850. A última linha começava em Y 817.
-  A captura do executável antigo confirmou o corte mesmo quando a API de
-  acessibilidade indicava visibilidade. A janela agora ocupa o layout da aba.
-  O editor e o gráfico têm rolagens separadas. As ações permanecem fora delas.
-- O painel de campos de Grão deslocava os botões além do limite visível
-  quando a altura diminuía. A lista agora usa menos espaço e os botões ficam
-  fixos. Os campos de dimensões deixaram de ocultar métodos de QWidget.
-- A forma podia sair da vista ao aplicar X/Y. A seleção pela lista e a edição
-  reposicionam a vista quando necessário. Aplicar sem alterações dá retorno.
-- Três aberturas do editor de vértices deixavam três diálogos filhos na memória.
-  Diálogos temporários são liberados ao concluir. Os reutilizáveis da integração
-  receberam uma janela proprietária. Exceções Python não tratadas nos slots
-  geram aviso e tentativa de registro. No modo de teste, falham a execução.
+### Deslocamento dos menus
 
-## Evidências desta revisão
+A antiga janela já tinha uma janela nativa quando mudava de hierarquia.
+Na versão incorporada, mapToGlobal no controle divergia do cálculo pela
+janela principal. O problema também ocorreu com uma janela fictícia sem
+biblioteca externa. O controle mudava de lugar com o painel, mas o popup
+usava uma origem global incorreta. A nova hierarquia elimina esse intermediário.
 
-Windows 11 x64, Python 3.13.15, PyQt6 6.12.0 e PyInstaller 6.22.3.
-Comandos reproduzíveis no [README](../README.md).
+Medições do mesmo ensaio a 150%, com a janela posicionada próximo de (140, 60).
+Valores em pixels físicos do Windows, medidos via ClientToScreen e GetWindowRect.
+O sinal negativo indica deslocamento à esquerda.
 
-| Execução | Evidência |
-|---|---|
-| unittest discover | 16/16, incluindo a variante sem janela incorporada |
-| app.py --test-ui | 8/8 com as três abas |
-| MotorLab.exe --test-ui em dist | 8/8 |
-| MotorLab.exe --test-ui instalado | 8/8 |
-| tests.check_layout | 9/9 combinações e 27 capturas das abas |
-| Atalho existente | Mesmo SHA-256 do atalho, abertura e alternância verificadas |
+| Janela | Desvio do menu | Desvio da lista |
+|---|---:|---:|
+| Original | 0 | 0 |
+| 0.2.1, Projeto aberto | -210 | -209 |
+| 0.2.1, Projeto fechado | -210 | -209 |
+| 0.2.2, Projeto aberto | 0 | 1 |
+| 0.2.2, Projeto fechado | 0 | 1 |
 
-A matriz usou a plataforma windows do Qt. Em cada processo, o fator de escala
-foi ajustado para obter 100%, 125% e 150% efetivos em janelas equivalentes a
-1366 × 768, 1920 × 1080 e 2560 × 1440 pixels, com arredondamento lógico.
-O monitor permaneceu a 150%. O primeiro ensaio offscreen usava uma fonte
-substituta e não representava o layout do Windows. Na comparação entre Python
-e instalação, 28/28 imagens tiveram as mesmas dimensões e 23/28 foram idênticas.
-As diferenças se concentraram no gráfico, caminhos temporários e marcas dos
-controles. Os testes verificam estados, coordenadas, destino do clique,
-alterações nos dados, alternância, repetição e descarte de diálogos.
+O painel não era a única condição. Mover a janela e alternar monitores
+também alterava o erro. Nenhuma compensação fixa foi adicionada.
 
-O instalador gerou backup antes da troca. O SHA-256 de MotorLab.exe instalado
-coincide com o de dist, `848390E03DCED899C53473D2927CFC75779BD91C36C3A518571AC04BCB36FB80`.
+### Capturas com controles fictícios
 
-## Limites
+As imagens combinam capturas dos widgets da aplicação e dos popups nas
+coordenadas globais medidas, sem incluir outros programas. As medidas nativas
+independem da composição das imagens.
 
-- As escalas adicionais são emuladas pelo Qt. Janelas estreitas podem exigir
-  rolagem nos campos e no gráfico. Não houve alteração de resolução do monitor.
-- A suíte injeta caminhos temporários nos seletores de arquivos. O teste
-  simultâneo de dois documentos pendentes usa um gerenciador simulado.
-- A cobertura de Motor inclui os controles principais da lista, abrir e fechar
-  o editor e mostrar o diálogo auxiliar. Não cobre todos os comandos internos
-  da biblioteca externa, cálculos ou validação de resultados de engenharia.
-- O empacotador avisou sobre scipy.special._cdflib ausente. Nenhum cenário de
-  interface executado apresentou falha relacionada. O pacote requer _internal.
+| Situação | Arquitetura anterior | Arquitetura 0.2.2 |
+|---|---|---|
+| Menu com Projeto aberto | [Antes](interface-022/antes-aberto-menu.png) | [Depois](interface-022/depois-aberto-menu.png) |
+| Lista com Projeto fechado | [Antes](interface-022/antes-fechado-lista.png) | [Depois](interface-022/depois-fechado-lista.png) |
+
+### Diálogos
+
+A primeira abertura do Propellant Editor funcionou no ensaio anterior à
+correção. Foi possível reproduzir a janela invisível ao minimizar e clicar
+de novo e ao recuperar uma posição fora da tela. O botão disparava em
+pressed e show() não restaurava a instância existente. A versão atual usa
+clicked e dá à janela principal a propriedade do diálogo. O botão e a ação
+de menu compartilham o mesmo apresentador. Ao reabrir, ele restaura a janela
+minimizada, verifica a área disponível, eleva e ativa a instância. Preferências
+e Sobre usam o mesmo mecanismo. Nenhuma edição de dados foi necessária.
+
+### Compatibilidade e avisos
+
+O requirements.txt externo fixa PyQt6 6.7.1 e seu pyproject.toml aceita
+PyQt6 >= 6.7.1. Original e integração foram comparados no mesmo ambiente
+Windows x64 com Python 3.13.15, Qt e PyQt 6.12.0. O erro foi reproduzido
+alterando a hierarquia no mesmo runtime. Não foi feito ensaio com Qt 6.7.1.
+
+O original e a incorporação emitem um aviso de segundo layout em MotorEditor.
+O formulário gerado tenta criar um layout onde o widget já instalou outro.
+Esse aviso continua registrado. O Windows também ajustou algumas geometrias
+durante troca de DPI e deslocamento proposital para fora da tela. O PyInstaller
+avisou sobre scipy.special._cdflib ausente. Não se validaram cálculos externos.
+
+## Verificação da versão instalada
+
+Os comandos estão no [README](../README.md). A suíte unittest passou em
+16/16 testes, as oito importações locais funcionaram e pip check não encontrou
+conflitos. Os oito cenários de --test-ui passaram na instalação. Os testes de
+posicionamento são separados e podem ser repetidos com --test-windows.
+
+| Sessão | Menus e listas | Maior desvio horizontal físico |
+|---|---:|---:|
+| Executável em dist, monitor a 100% | 29/29 | 0 px |
+| Python, escala efetiva Qt de 125% | 29/29 | 1 px |
+| Executável instalado, monitor a 150% | 29/29 | 1 px |
+
+Cada execução mede uma janela fictícia e a interface incorporada. A sequência
+abre, fecha e alarga Projeto, move, maximiza e restaura a janela e alterna as
+três abas. O diagnóstico inclui os cinco menus superiores e as duas listas
+principais de Motor. O intervalo vertical máximo observado foi de uma unidade
+lógica, com abertura acima ou abaixo do controle conforme o espaço disponível.
+Nas seis condições, a janela fictícia e Propellant Editor foram abertas e
+recuperadas após minimização e deslocamento para fora da tela. Foram verificados
+o proprietário nativo, o centro no monitor esperado e a ativação pelo Qt e
+GetActiveWindow. Preferências e Sobre também foram abertos.
+
+Um ensaio preliminar recebeu coordenadas de uma janela minimizada durante a
+captura. Foi interrompido e repetido com verificações do estado da janela e
+limite de área para as capturas. Os números da tabela consideram apenas
+as execuções completas. Não foram alteradas configurações do Windows.
+
+A instalação fica em %LOCALAPPDATA%\Programs\MotorLab\MotorLab.exe. O atalho
+preservou o hash e abriu a versão 0.2.2, confirmada pela API de acessibilidade
+do Windows. A cópia instalada e a saída do PyInstaller têm o mesmo SHA-256
+`5AFBF333227B5F87A37514FA682D5F1D6E74C7C907DB9FC526BA78D20F7D0B33`.
+O backup local fica em MotorLab-backup-20261216-054423 na pasta Programs.
+As evidências locais estão em %LOCALAPPDATA%\MotorLab\Validacao-0.2.2.
+
+## Escopo
+
+- app.py inicia o modo de diagnóstico e registra exceções e mensagens Qt.
+- motorLab/presentation.py transfere widgets e gerencia a ativação dos diálogos.
+- motorLab/tabs/openmotor.py adapta a apresentação e reconecta as ações.
+- motorLab/window.py define o proprietário dos diálogos e a versão.
+- tests/check_windows.py mede os popups e testa a recuperação de janelas.
+- tests/test_ui.py verifica a nova hierarquia. README.md, docs/STATUS.md e
+  docs/interface-022 documentam a revisão.
+
+Não foram testados todos os submenus, o conteúdo de todos os diálogos, o
+foco global quando outro aplicativo está em primeiro plano nem os cálculos.
+Os seletores de arquivos da suíte de regressão usam caminhos temporários.
+A primeira abertura do diálogo não falhou na comparação, portanto os casos
+reproduzidos não explicam necessariamente todos os relatos de janela ausente.
