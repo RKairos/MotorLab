@@ -1,8 +1,16 @@
 # MotorLab — editor geométrico 2D
 
-O MotorLab 0.2.3 reúne o editor **Grão**, a aba **Motor** com o documento
+O MotorLab 0.2.4 reúne o editor **Grão**, a aba **Motor** com o documento
 independente e as referências de arquivos em **Foguete**. Os dois documentos são
 salvos separadamente. Não há transferência automática de formas ou resultados.
+
+## Categorias da aba Motor
+
+O seletor no topo abre em **Sólido** a cada inicialização. Essa página
+mantém a interface incorporada do openMotor. **Híbrido** e **Líquido**
+mostram apenas um aviso de funcionalidade futura. Voltar a Sólido recupera
+a mesma página e o mesmo documento. Trocar de aba mantém a seleção da sessão.
+A categoria não altera o projeto nem é gravada no JSON.
 
 ## Usar a versão instalada
 
@@ -142,7 +150,8 @@ locais da interface e não fazem parte do projeto salvo.
 | motorLab/geometry.py | Validação das formas planas |
 | motorLab/tabs/grain.py | Ferramentas, lista e propriedades |
 | motorLab/tabs/canvas.py | Desenho, grade, zoom e interação com mouse |
-| motorLab/tabs/openmotor.py | Integração visual da aba Motor |
+| motorLab/tabs/categories.py | Seletor e pilha de páginas da aba Motor |
+| motorLab/tabs/openmotor.py | Integração visual da página Sólido |
 | motorLab/presentation.py | Transferência de conteúdo e ativação de diálogos |
 | tests/check_windows.py | Medição de menus e janelas no Windows |
 | motorLab/openmotor_runtime.py | Inicialização externa no código e no pacote |

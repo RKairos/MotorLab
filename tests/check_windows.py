@@ -95,7 +95,7 @@ def fixture(window, legacy=False):
     source.setCentralWidget(center)
     source.show()
     QTest.qWait(80)
-    page = window.pages[1]
+    page = window.solid
     host = page.layout()
     for child in page.findChildren(QLabel):
         child.hide()
@@ -167,6 +167,13 @@ def measure(window, folder, log, *, dummy=False, legacy=False):
         check(window.isMaximized() == (case == "maximizado"), case)
         print(case, window.frameGeometry(), window.dock.isVisible(), window.dock.width(),
               window.screen().name(), window.devicePixelRatioF(), file=log, flush=True)
+        popup(window, window.motor.selector, None, folder / (case + "-categoria.png"), log)
+        for index in (1, 2, 0):
+            QTest.keyClick(window.motor.selector, Qt.Key.Key_Home)
+            for _ in range(index):
+                QTest.keyClick(window.motor.selector, Qt.Key.Key_Down)
+            check(window.motor.stack.currentIndex() == index, (case, index))
+        QTest.qWait(100)
         popup(window, bar, action, folder / (case + "-menu.png"), log, not legacy)
         popup(window, combo, None, folder / (case + "-lista.png"), log, not legacy)
         if legacy:
@@ -179,7 +186,7 @@ def measure(window, folder, log, *, dummy=False, legacy=False):
             for index, command in enumerate((ui.actionPreferences, ui.actionAboutOpenMotor), 1):
                 command.trigger()
                 QTest.qWait(250)
-                tool = window.pages[1].presenters[command].dialog
+                tool = window.solid.presenters[command].dialog
                 check(tool.isVisible() and tool.isActiveWindow(), command.text())
                 check(tool.windowHandle().transientParent() == window.windowHandle(), command.text())
                 capture(window, tool, folder / f"ferramenta-{index}.png")

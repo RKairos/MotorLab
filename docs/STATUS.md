@@ -1,4 +1,36 @@
-# MotorLab 0.2.3 — auditoria de 16/12/2026
+# MotorLab 0.2.4 — categorias da aba Motor
+
+Base 5bcd2f1. MainWindow monta as abas Grão, Motor e Foguete. Na aba Motor,
+CategoryPanel associa um QComboBox a um QStackedWidget. Cada página é criada
+uma única vez. O primeiro item, Sólido, recebe o adaptador OpenMotorTab
+existente. Híbrido e Líquido recebem apenas um QLabel centralizado.
+
+O painel genérico não importa o openMotor. A janela continua a encaminhar
+atualizações do projeto diretamente aos componentes que recebem esses dados.
+Essa separação corrige a falha de inicialização observada na primeira execução
+dos testes, quando o painel genérico recebia uma chamada indevida a refresh.
+A seleção é local à janela. O formato dos arquivos, o tratamento de erros
+da aplicação, as dependências e o código externo permanecem inalterados.
+
+### Validação da versão 0.2.4 no Windows
+
+- 20 testes Python e 9 no pacote Windows passaram. O teste de categorias
+  verifica a página inicial, os avisos, a identidade das páginas após voltar
+  de outras abas e o indicador de alterações do projeto.
+- A matriz de layout Python passou em 1366×768, 1920×1080 e 2560×1440
+  com fatores Qt de 100%, 125% e 150%. São dimensões e escalas simuladas.
+- Com escala nativa de 150%, o diagnóstico Python verificou o seletor e os
+  controles internos com Projeto aberto, fechado e alargado, janela movida,
+  maximizada e restaurada. As medições incluem um painel fictício e a
+  integração. Os testes não avaliam algoritmos nem resultados físicos.
+- O executável instalado repetiu essa matriz de janelas. Nas duas execuções,
+  as 41 medições, incluindo 12 do seletor, tiveram desvio horizontal de até
+  1 pixel físico. As 36 verificações de abertura, recuperação e foco de
+  diálogos passaram. Permanecem avisos Qt de layout em MotorEditor e ajuste
+  de geometria em Preferências. Nenhuma exceção foi registrada nos testes finais.
+- O atalho existente abriu a instalação paralela com --test-startup e saída zero.
+
+## Histórico de 0.2.3 — auditoria de 16/12/2026
 
 A [validação gráfica e de infraestrutura](VALIDATION_OPENMOTOR.md) registra
 as dependências, os testes no Windows, as capturas e as limitações. As abas

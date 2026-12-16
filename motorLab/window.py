@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QFormLayout,
     QLineEdit, QPlainTextEdit, QListWidget, QPushButton, QHBoxLayout, QDockWidget,
     QTabWidget, QFileDialog, QMessageBox, QLabel)
 from .project import new_project, load_project, save_project
+from .tabs.categories import CategoryPanel
 from .tabs.grain import GrainTab
 from .tabs.openmotor import OpenMotorTab
 from .tabs.results import ResultsTab
@@ -22,7 +23,13 @@ class MainWindow(QMainWindow):
         self.dirty = False
         self.loading = False
         tabs = QTabWidget()
-        self.pages = [GrainTab(), OpenMotorTab(openmotor_window), ResultsTab()]
+        self.solid = OpenMotorTab(openmotor_window)
+        self.motor = CategoryPanel([
+            ("Sólido", self.solid),
+            ("Híbrido", None),
+            ("Líquido", None),
+        ])
+        self.pages = [GrainTab(), self.motor, ResultsTab()]
         for title, page in zip(("Grão", "Motor", "Foguete"), self.pages):
             tabs.addTab(page, title)
         self.pages[0].geometryChanged.connect(self.geometry_changed)
@@ -30,11 +37,11 @@ class MainWindow(QMainWindow):
         # O botão "Quit" original do OpenMotor deve fechar
         # o MotorLab, respeitando os avisos de arquivos não salvos.
         if self.openmotor_window is not None:
-            self.pages[1].bind_dialogs(self)
+            self.solid.bind_dialogs(self)
             quit_action = self.openmotor_window.ui.actionQuit
             quit_action.triggered.disconnect()
             quit_action.triggered.connect(self.close)
-        self.statusBar().addPermanentWidget(QLabel("MotorLab 0.2.3"))
+        self.statusBar().addPermanentWidget(QLabel("MotorLab 0.2.4"))
         self.build_project_panel()
         menu = self.menuBar().addMenu("&Arquivo")
         for title, shortcut, callback in (
@@ -128,7 +135,7 @@ class MainWindow(QMainWindow):
         self.refresh()
 
     def refresh(self):
-        for page in self.pages:
+        for page in (self.pages[0], self.solid, self.pages[2]):
             page.refresh(self.project)
         marker = " *" if self.dirty else ""
         self.setWindowTitle(f"{self.project['name'] or 'Sem nome'}{marker} — MotorLab")

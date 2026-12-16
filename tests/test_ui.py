@@ -343,11 +343,35 @@ class Interface(unittest.TestCase):
         self.assertTrue(w.isVisible())
         self.assertEqual(len(g.findChildren(QDialog)), 0)
 
+    def test_categories(self):
+        from PyQt6.QtWidgets import QLabel
+        w = self.w
+        self.tab(1)
+        combo, stack = w.motor.selector, w.motor.stack
+        original = [stack.widget(i) for i in range(stack.count())]
+        self.assertEqual([combo.itemText(i) for i in range(combo.count())],
+                         ["Sólido", "Híbrido", "Líquido"])
+        self.assertIs(stack.currentWidget(), w.solid)
+        for index in (1, 2, 0) * 2:
+            QTest.keyClick(combo, Qt.Key.Key_Down if index else Qt.Key.Key_Home)
+            self.tab(2)
+            self.tab(0)
+            self.tab(1)
+            self.assertEqual(combo.currentIndex(), index)
+            self.assertIs(stack.currentWidget(), original[index])
+            self.assertTrue(original[index].isVisible())
+            self.assertEqual(w.solid.isVisible(), index == 0)
+            if index:
+                self.assertIsInstance(original[index], QLabel)
+                self.assertIn("funcionalidade futura", original[index].text())
+        self.assertEqual(stack.count(), 3)
+        self.assertFalse(w.dirty)
+
     def test_motor_panel(self):
         w = self.w
         self.tab(1)
         if not w.openmotor_window:
-            self.assertTrue(w.pages[1].heading.isVisible())
+            self.assertTrue(w.solid.heading.isVisible())
             return
         ui = w.openmotor_window.ui
         editor = ui.motorEditor
@@ -438,7 +462,7 @@ class Interface(unittest.TestCase):
             self.assertTrue(w.pages[i].isVisible())
             if i == 1 and w.openmotor_window:
                 self.assertFalse(w.openmotor_window.isVisible())
-                self.assertTrue(w.pages[1].content.isVisible())
+                self.assertTrue(w.solid.content.isVisible())
         for seq in ("Ctrl+O", "Ctrl+N", "Ctrl+S", "Ctrl+Shift+S", "Ctrl+Q"):
             self.assertEqual(sum(a.shortcut().toString() == seq for a in w.findChildren(QAction)), 1, seq)
         for checkbox, attr in [(g.grid, "show_grid"), (g.snap, "snap")]:
