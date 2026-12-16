@@ -36,8 +36,13 @@ def validate_project(data):
 
 
 def load_project(path):
-    with Path(path).open(encoding="utf-8-sig") as stream:
-        return validate_project(json.load(stream))
+    path = Path(path).absolute()
+    with path.open(encoding="utf-8-sig") as stream:
+        project = validate_project(json.load(stream))
+    # A referência acompanha a origem do JSON mesmo após Salvar como.
+    project["files"] = [os.path.normpath(path.parent / name) if name and not Path(name).is_absolute()
+                        else name for name in project["files"]]
+    return project
 
 
 def save_project(path, data):

@@ -1,4 +1,15 @@
-# MotorLab 0.2.2 — revisão de janelas de 16/12/2026
+# MotorLab 0.2.3 — auditoria de 16/12/2026
+
+A [validação gráfica e de infraestrutura](VALIDATION_OPENMOTOR.md) registra
+as dependências, os testes no Windows, as capturas e as limitações. As abas
+continuam Grão, Motor e Foguete. A revisão preserva o openMotor 0.6.2 externo.
+
+O JSON v2 continua compatível com v1. Referências relativas passam a usar a
+pasta do JSON como base. O painel Projeto e as opções de grade são restaurados
+por usuário. O instalador aceita -SideBySide para preservar sessões em uso.
+A integração mantém seu próprio documento, separado dos projetos JSON.
+
+## Histórico de 0.2.2 — revisão de janelas de 16/12/2026
 
 A base local e remota era c624a89. As abas permanecem Grão, Motor e Foguete.
 A versão aparece no canto inferior direito.

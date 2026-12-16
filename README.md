@@ -1,13 +1,15 @@
 # MotorLab — editor geométrico 2D
 
-O MotorLab 0.2.2 reúne o editor **Grão**, a aba **Motor** com o documento
+O MotorLab 0.2.3 reúne o editor **Grão**, a aba **Motor** com o documento
 independente e as referências de arquivos em **Foguete**. Os dois documentos são
 salvos separadamente. Não há transferência automática de formas ou resultados.
 
 ## Usar a versão instalada
 
-Abra **MotorLab** na Área de Trabalho ou execute
-`%LOCALAPPDATA%\Programs\MotorLab\MotorLab.exe`. Mantenha a pasta
+Abra **MotorLab** na Área de Trabalho. O instalador usa
+`%LOCALAPPDATA%\Programs\MotorLab` ou, se os arquivos estão em uso e a
+instalação paralela foi solicitada, `MotorLab-Alternativo` no mesmo diretório.
+O destino do atalho identifica a instalação ativa. Mantenha a pasta
 `_internal` junto do executável. O pacote Windows x64 inclui Python e Qt.
 
 Confira a versão no canto inferior direito. Em **Grão**, os campos rolam
@@ -64,6 +66,10 @@ if ($processo.ExitCode -ne 0) { throw "Falha nos testes da interface" }
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1
 ```
 
+Quando houver trabalho pendente em uma versão aberta, use
+`powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1 -SideBySide`.
+O instalador mantém o arquivo de atalho e troca seu destino para a pasta livre.
+A sessão anterior continua na versão antiga até ser encerrada pelo usuário.
 A instalação por usuário cria o atalho uma vez. Nas atualizações, o script
 preserva a pasta anterior como `MotorLab-backup-*` em `%LOCALAPPDATA%\Programs`.
 Guarde projetos fora da instalação. O pacote não tem assinatura digital.
@@ -107,7 +113,12 @@ locais da interface e não fazem parte do projeto salvo.
 - Ctrl+S salva, Ctrl+O abre, Ctrl+N cria um projeto vazio.
 - O asterisco indica alterações confirmadas ainda não salvas. Novo, Abrir e
   Fechar oferecem Salvar, Descartar e Cancelar quando há essas alterações.
-- Arquivos associados guardam apenas caminhos absolutos. Não são copiados,
+- Grade, ajuste, passo e disposição do painel Projeto são preferências do
+  usuário armazenadas por QSettings em INI, separadamente dos projetos.
+  O fechamento cancelado não grava preferências.
+- Ao abrir um JSON, referências relativas são interpretadas a partir da pasta
+  dele. Elas são gravadas como caminhos absolutos no próximo salvamento.
+  A estrutura v2 permanece compatível. Os arquivos associados não são copiados,
   interpretados nem apagados ao remover a referência. Atualize as referências
   se mover os arquivos ou trocar de computador. Foguete sinaliza referências
   indisponíveis ao abrir a aba ou atualizar a lista.
@@ -170,7 +181,8 @@ Use uma sessão gráfica desbloqueada e evite interagir durante a execução.
 
 ```powershell
 .\.venv\Scripts\python.exe app.py --test-windows
-$exe = Join-Path $env:LOCALAPPDATA 'Programs\MotorLab\MotorLab.exe'
+$link = Join-Path ([Environment]::GetFolderPath("DesktopDirectory")) "MotorLab.lnk"
+$exe = (New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath
 $teste = Start-Process $exe -ArgumentList '--test-windows' -Wait -PassThru
 $teste.ExitCode
 ```
@@ -180,3 +192,19 @@ O resultado esperado é zero e a última linha de `diagnostico.log` deve ser
 imagens. Sem a integração, apenas os controles fictícios são exercitados.
 A variável `MOTORLAB_QA_SCREEN` seleciona o índice do monitor a partir de zero.
 Veja [diagnóstico e capturas comparativas](docs/STATUS.md).
+
+### Auditoria de estabilidade
+
+No Windows, use o mesmo $exe da seção anterior. Os diagnósticos usam um
+perfil de teste do openMotor. Evite trocar o foco enquanto as janelas são
+exercitadas. Os registros ficam em %TEMP% e o código esperado é zero.
+
+```powershell
+Start-Process $exe -ArgumentList '--test-stability' -PassThru -Wait
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\check_startup.ps1
+```
+
+O primeiro comando verifica arquivos, preferências e 30 ciclos gráficos.
+O segundo abre e fecha dez processos independentes e gera um CSV.
+Consulte a [auditoria de integração](docs/VALIDATION_OPENMOTOR.md) para
+verificar a cobertura, evidências e limites. Os dados são sintéticos.

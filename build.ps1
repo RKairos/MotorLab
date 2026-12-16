@@ -13,8 +13,14 @@ try {
             if ($LASTEXITCODE) { throw "Falha ao gerar $out" }
         }
     }
+    $metadata = @()
+    foreach ($pin in Get-Content requirements-build.txt) {
+        if ($pin -match '^([a-zA-Z0-9_.-]+)==') {
+            $metadata += @('--copy-metadata', $Matches[1])
+        }
+    }
     & $python -m PyInstaller --noconfirm --windowed --onedir --noupx --name MotorLab `
-        --specpath build --paths "$PSScriptRoot\$external" `
+        @metadata --specpath build --paths "$PSScriptRoot\$external" `
         --add-data "$PSScriptRoot\$external\resources:external/openMotor/resources" `
         --add-data "$PSScriptRoot\$external\LICENSE:external/openMotor" `
         --collect-data skimage --collect-data scipy --hidden-import matplotlib.backends.backend_qtagg `

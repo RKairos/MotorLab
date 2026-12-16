@@ -13,6 +13,8 @@ def measure(folder):
     from motorLab.openmotor_runtime import create_openmotor_application
     from motorLab.window import MainWindow
 
+    from tests.isolation import isolate_profile
+    isolate_profile()
     app = create_openmotor_application()
     window = MainWindow(app.window)
     window.show()

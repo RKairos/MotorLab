@@ -1,5 +1,5 @@
 from pathlib import Path
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QSettings, QByteArray
 from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QFormLayout,
     QLineEdit, QPlainTextEdit, QListWidget, QPushButton, QHBoxLayout, QDockWidget,
@@ -11,8 +11,9 @@ from .tabs.results import ResultsTab
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, openmotor_window=None):
+    def __init__(self, openmotor_window=None, settings=None):
         super().__init__()
+        self.settings = settings
         self.openmotor_window = openmotor_window
         available = self.screen().availableGeometry()
         self.resize(min(1440, available.width()), min(860, available.height() - 50))
@@ -33,7 +34,7 @@ class MainWindow(QMainWindow):
             quit_action = self.openmotor_window.ui.actionQuit
             quit_action.triggered.disconnect()
             quit_action.triggered.connect(self.close)
-        self.statusBar().addPermanentWidget(QLabel("MotorLab 0.2.2"))
+        self.statusBar().addPermanentWidget(QLabel("MotorLab 0.2.3"))
         self.build_project_panel()
         menu = self.menuBar().addMenu("&Arquivo")
         for title, shortcut, callback in (
@@ -56,9 +57,38 @@ class MainWindow(QMainWindow):
         view = self.menuBar().addMenu("Exibir")
         view.addAction(self.dock.toggleViewAction())
         self.populate()
+        if self.settings is not None:
+            self.restore_preferences()
+
+    def restore_preferences(self):
+        store = self.settings
+        grain = self.pages[0]
+        for key, control in (("grid", grain.grid), ("snap", grain.snap)):
+            control.setChecked(store.value(key, True, type=bool))
+        try:
+            step = float(store.value("step", 10))
+        except (TypeError, ValueError, OverflowError):
+            step = 10
+        if grain.step.minimum() <= step <= grain.step.maximum():
+            grain.step.setValue(step)
+        state = store.value("layout")
+        if isinstance(state, QByteArray):
+            self.restoreState(state, 1)
+
+    def save_preferences(self):
+        store = self.settings
+        grain = self.pages[0]
+        store.setValue("layout", self.saveState(1))
+        store.setValue("grid", grain.grid.isChecked())
+        store.setValue("snap", grain.snap.isChecked())
+        store.setValue("step", grain.step.value())
+        store.sync()
+        if store.status() != QSettings.Status.NoError:
+            QMessageBox.warning(self, "Preferências", "Não foi possível salvar as preferências da interface.")
 
     def build_project_panel(self):
         self.dock = QDockWidget("Projeto", self)
+        self.dock.setObjectName("projectDock")
         content = QWidget()
         layout = QVBoxLayout(content)
         form = QFormLayout()
@@ -237,6 +267,8 @@ class MainWindow(QMainWindow):
 
         # Verifica alterações não salvas no MotorLab.
         if self.may_discard():
+            if self.settings is not None:
+                self.save_preferences()
             event.accept()
         else:
             event.ignore()
